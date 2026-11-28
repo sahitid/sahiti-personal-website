@@ -7,11 +7,21 @@ import PuzzlePieceBack from './PuzzlePieceBack';
 import PuzzleStory from './PuzzleStory';
 import { initialPairings, initialNoteEdits, storyById, puzzleStories } from '../lib/puzzle-stories';
 import PuzzlePairingEditor from './PuzzlePairingEditor';
+import { spreadPuzzle, puzzleDrop } from '../lib/puzzle-layout';
+
+const spread = spreadPuzzle(referencePieces);
 
 export default function ReferencePuzzle() {
   const id = useId().replace(/:/g, '');
   const [flipped, setFlipped] = useState(() => new Set());
   const [activePiece, setActivePiece] = useState(null);
+  const [hasOpenedPiece, setHasOpenedPiece] = useState(false);
+  const [scattered, setScattered] = useState(false);
+  const [offsets, setOffsets] = useState({});
+  const [draggingPiece, setDraggingPiece] = useState(null);
+  const drag = useRef(null);
+  const lastTap = useRef(null);
+  const pointerType = useRef('mouse');
   const buttons = useRef([]);
   const router = useRouter();
   const photoFrame = puzzleArtwork.photo.frame;
@@ -26,24 +36,15 @@ export default function ReferencePuzzle() {
   }]));
   const orderedStories = Object.values(storyByPiece).sort((a, b) => a.number - b.number);
   const [readingPiece, setReadingPiece] = useState(null);
+  const boardWidth = scattered ? spread.width : PUZZLE_WIDTH;
+  const boardHeight = scattered ? spread.height : PUZZLE_HEIGHT;
 
   function readStory(index) {
-    setFlipped(previous => {
-      const next = new Set(previous);
-      if (readingPiece !== null) next.delete(readingPiece);
-      next.add(index);
-      return next;
-    });
     setReadingPiece(index);
   }
 
   function closeStory() {
     const index = readingPiece;
-    setFlipped(previous => {
-      const next = new Set(previous);
-      next.delete(index);
-      return next;
-    });
     setReadingPiece(null);
     requestAnimationFrame(() => buttons.current[index]?.focus());
   }
@@ -52,10 +53,79 @@ export default function ReferencePuzzle() {
     if (!canPair && !storyByPiece[index]) return;
     setActivePiece(index);
     if (canPair) { setPairingPiece(index); return; }
+    setHasOpenedPiece(true);
     readStory(index);
   }
 
+  function toggleAll() {
+    setFlipped(scattered ? new Set() : new Set(orderedStories.map(story => story.piece)));
+    setScattered(!scattered);
+    setOffsets({});
+    setActivePiece(null);
+    lastTap.current = null;
+  }
+
+  function turnPiece(index) {
+    if (!storyByPiece[index]) return;
+    setFlipped(previous => {
+      const next = new Set(previous);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  }
+
+  function startDrag(event, index) {
+    if (event.button !== 0 || drag.current) return;
+    pointerType.current = event.pointerType;
+    const scale = referencePieces[index].box.width / parseFloat(getComputedStyle(event.currentTarget).width);
+    const offset = offsets[index] || { x: 0, y: 0 };
+    drag.current = { index, pointerId: event.pointerId, x: event.clientX, y: event.clientY, offset,
+      scaleX: scale, scaleY: scale, moved: false, next: offset };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveDrag(event) {
+    const current = drag.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    const dx = event.clientX - current.x;
+    const dy = event.clientY - current.y;
+    if (!current.moved && Math.hypot(dx, dy) < 4) return;
+    current.moved = true;
+    current.next = { x: current.offset.x + dx * current.scaleX, y: current.offset.y + dy * current.scaleY };
+    lastTap.current = null;
+    setDraggingPiece(current.index);
+    setOffsets(previous => ({ ...previous, [current.index]: current.next }));
+  }
+
+  function finishDrag(event, cancelled = false) {
+    const current = drag.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    drag.current = null;
+    if (current.moved) {
+      setOffsets(previous => ({ ...previous, [current.index]: cancelled ? current.offset
+        : puzzleDrop(current.index, current.next, current.offset, spread, previous) }));
+    } else if (!cancelled && pointerType.current !== 'mouse') {
+      const now = performance.now();
+      if (lastTap.current?.index === current.index && now - lastTap.current.time < 350) {
+        turnPiece(current.index);
+        lastTap.current = null;
+      } else lastTap.current = { index: current.index, time: now };
+    }
+    setDraggingPiece(null);
+  }
+
   function navigate(event, index) {
+    if (scattered && event.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
+      event.preventDefault();
+      setOffsets(previous => {
+        const offset = previous[index] || { x: 0, y: 0 };
+        const next = { x: offset.x + (event.key === 'ArrowRight' ? 10 : event.key === 'ArrowLeft' ? -10 : 0),
+          y: offset.y + (event.key === 'ArrowDown' ? 10 : event.key === 'ArrowUp' ? -10 : 0) };
+        return { ...previous, [index]: puzzleDrop(index, next, offset, spread, previous) };
+      });
+      return;
+    }
     const offsets = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 5, ArrowUp: -5 };
     const available = referencePieces.filter(piece => canPair || storyByPiece[piece.index]).map(piece => piece.index);
     let next;
@@ -72,15 +142,28 @@ export default function ReferencePuzzle() {
     buttons.current[next]?.focus();
   }
 
-  return <><div className={styles.puzzle} role="group" aria-label="Pieces of Me, Sahiti’s illustrated puzzle" aria-describedby={`${id}-instructions ${id}-artwork`}>
-    <p id={`${id}-instructions`} className={styles.visuallyHidden}>{puzzleStories.length} pieces have personal notes and can be clicked to open an enlarged view. The other pieces are decorative. Use the side arrows to read another note. Click outside the piece or press Escape to return to the puzzle. You can also use Tab or the arrow keys to choose a piece with a note and Enter or Space to open it.</p>
+  return <><div className={`${styles.frame} ${scattered ? styles.scattered : ''}`} style={{ '--board-width': boardWidth, '--board-height': boardHeight }}>
+    <div className={styles.toolbar} style={{ visibility: hasOpenedPiece ? 'visible' : 'hidden' }} aria-hidden={!hasOpenedPiece}>
+      <button type="button" className={styles.flipAll} onClick={toggleAll} aria-controls={`${id}-board`}
+        disabled={!hasOpenedPiece}
+        aria-label={scattered ? 'Reset puzzle' : 'Flip all pieces with writing'}>
+        <span aria-hidden="true">↻</span> {scattered ? 'Reset' : 'Flip all'}
+      </button>
+      {scattered && <span className={styles.dragHint}>Drag to move · <span className={styles.mouseHint}>Double-click</span><span className={styles.touchHint}>Double-tap</span> to flip</span>}
+    </div>
+    <div id={`${id}-board`} className={styles.puzzle} role="group" aria-label="Pieces of Me, Sahiti’s illustrated puzzle" aria-describedby={`${id}-instructions ${id}-artwork`}>
+    <p id={`${id}-instructions`} className={styles.visuallyHidden}>{scattered
+      ? 'The pieces with writing are turned over. Drag to move a piece. Double-click or double-tap a piece with writing to turn it over again. With a piece focused, press Enter or Space to flip it, or Shift and an arrow key to move it. Reset reassembles the puzzle.'
+      : `${puzzleStories.length} pieces have personal notes and can be clicked to open an enlarged view. The other pieces are decorative. Use Flip all to turn over every piece with writing. Use the side arrows to read another note. Click outside the piece or press Escape to return to the puzzle. You can also use Tab or the arrow keys to choose a piece with a note and Enter or Space to open it.`}</p>
     <p id={`${id}-artwork`} className={styles.visuallyHidden}>A white cardboard puzzle printed with black ink drawings of {puzzleDoodles.join(', ')}. The words on the puzzle are: {puzzleWords.join('; ')}. A photograph shows Sahiti standing on a path between green hills.</p>
     {referencePieces.map(piece => {
       const { index, box, path } = piece;
       const story = storyByPiece[index];
       const interactive = canPair || Boolean(story);
       const Piece = interactive ? 'button' : 'div';
-      const turned = Boolean(story) && flipped.has(index);
+      const turned = Boolean(story) && (flipped.has(index) || readingPiece === index);
+      const position = scattered ? spread.pieces[index] : box;
+      const offset = scattered ? offsets[index] || { x: 0, y: 0 } : { x: 0, y: 0 };
       const clip = `${id}-piece-${index}`;
       const print = `${id}-print-${index}`;
       const hasPhoto = puzzleArtwork.photo.src && index === puzzleArtwork.photo.piece;
@@ -88,17 +171,26 @@ export default function ReferencePuzzle() {
       return <Piece
         type={interactive ? 'button' : undefined} key={index}
         ref={node => { buttons.current[index] = interactive ? node : null; }}
-        className={`${styles.piece} ${interactive ? styles.interactive : styles.staticPiece} ${turned ? styles.flipped : ''}`}
+        className={`${styles.piece} ${interactive ? styles.interactive : styles.staticPiece} ${turned ? styles.flipped : ''} ${draggingPiece === index ? styles.dragging : ''}`}
         style={{
-          left: `${box.x / PUZZLE_WIDTH * 100}%`, top: `${box.y / PUZZLE_HEIGHT * 100}%`,
-          width: `${box.width / PUZZLE_WIDTH * 100}%`, height: `${box.height / PUZZLE_HEIGHT * 100}%`,
-          zIndex: interactive && activePiece === index ? 100 : turned ? 50 : 1,
+          left: `calc(var(--assembled-width) * ${position.x} / ${PUZZLE_WIDTH})`, top: `calc(var(--assembled-width) * ${position.y} / ${PUZZLE_WIDTH})`,
+          width: `calc(var(--assembled-width) * ${box.width} / ${PUZZLE_WIDTH})`, height: `calc(var(--assembled-width) * ${box.height} / ${PUZZLE_WIDTH})`,
+          transform: `translate(${offset.x / box.width * 100}%, ${offset.y / box.height * 100}%) rotate(${scattered ? position.rotation : 0}deg)`,
+          zIndex: draggingPiece === index ? 200 : interactive && activePiece === index ? 100 : turned ? 50 : 1,
         }}
-        aria-label={canPair ? `Pair piece ${index + 1}` : story ? `Read ${story.title}, piece ${index + 1}` : undefined}
+        aria-label={canPair ? `Pair piece ${index + 1}` : story ? `${scattered ? 'Flip' : 'Read'} ${story.title}, piece ${index + 1}` : undefined}
         aria-hidden={!interactive || undefined}
         aria-pressed={interactive ? turned : undefined}
-        aria-haspopup={interactive ? 'dialog' : undefined}
-        onClick={interactive ? () => flip(index) : undefined}
+        aria-description={scattered && turned ? story.statement : undefined}
+        aria-haspopup={interactive && !scattered ? 'dialog' : undefined}
+        onClick={interactive ? event => { if (!scattered) flip(index); else if (event.detail === 0) turnPiece(index); } : undefined}
+        onDoubleClick={scattered && story ? () => { if (pointerType.current === 'mouse') turnPiece(index); } : undefined}
+        onPointerDown={scattered ? event => startDrag(event, index) : undefined}
+        onPointerMove={scattered ? moveDrag : undefined}
+        onPointerUp={scattered ? finishDrag : undefined}
+        onPointerCancel={scattered ? event => finishDrag(event, true) : undefined}
+        onLostPointerCapture={scattered ? event => finishDrag(event, true) : undefined}
+        onDragStart={scattered ? event => event.preventDefault() : undefined}
         onPointerEnter={interactive ? () => setActivePiece(index) : undefined} onPointerLeave={interactive ? () => setActivePiece(null) : undefined}
         onFocus={interactive ? () => setActivePiece(index) : undefined} onBlur={interactive ? () => setActivePiece(null) : undefined}
         onKeyDown={interactive ? event => navigate(event, index) : undefined}
@@ -158,7 +250,7 @@ export default function ReferencePuzzle() {
         </span>
       </Piece>;
     })}
-  </div>
+  </div></div>
     {canPair && <PuzzlePairingEditor pieceIndex={pairingPiece} pairings={pairings} frontId={`${id}-piece-${pairingPiece}-artwork`}
       onSave={next => { setPairings(next); setPairingPiece(null); }} onClose={() => setPairingPiece(null)} />}
     {readingPiece !== null && <PuzzleStory story={storyByPiece[readingPiece]} stories={orderedStories} onClose={closeStory} onSelect={readStory} />}

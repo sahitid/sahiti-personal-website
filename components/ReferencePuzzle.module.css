@@ -1,8 +1,30 @@
-.puzzle {
+.frame {
   --puzzle-scale: .85;
+  --assembled-width: min(calc(592px * var(--puzzle-scale)), calc((100vw - 48px) * var(--puzzle-scale)), calc((100svh - 72px) * 592 / 737 * var(--puzzle-scale)));
+  width: calc(var(--assembled-width) * var(--board-width) / 592);
+  transition: width 680ms cubic-bezier(.22,.75,.25,1);
+}
+.toolbar { display: flex; align-items: center; gap: 12px; min-height: 32px; margin-bottom: 10px; }
+.flipAll {
   position: relative;
-  width: min(calc(592px * var(--puzzle-scale)), calc((100vw - 48px) * var(--puzzle-scale)), calc((100svh - 72px) * 592 / 737 * var(--puzzle-scale)));
-  aspect-ratio: 592 / 737;
+  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  padding: 5px 8px; border: 1px solid #cecec7; border-radius: 5px;
+  background: #ffffff45; color: #62635b;
+  font: 400 12px/1.4 'Instrument Sans', sans-serif;
+  cursor: pointer; touch-action: manipulation;
+}
+.flipAll::after { content: ''; position: absolute; inset: -7px -4px; }
+.flipAll span { font-size: 15px; line-height: 1; }
+.flipAll:hover { color: #292b25; border-color: #a8aaa0; }
+.flipAll:focus-visible { outline: 2px solid #77835e; outline-offset: 3px; }
+.dragHint { color: #76776f; font: 400 11px/1.4 'Instrument Sans', sans-serif; }
+.touchHint { display: none; }
+@media (pointer: coarse) { .mouseHint { display: none; } .touchHint { display: inline; } }
+.puzzle {
+  position: relative;
+  width: 100%;
+  height: calc(var(--assembled-width) * var(--board-height) / 592);
+  transition: height 680ms cubic-bezier(.22,.75,.25,1);
   perspective: 1400px;
   isolation: isolate;
 }
@@ -18,7 +40,12 @@
   pointer-events: none;
   perspective: 800px;
   touch-action: manipulation;
+  transition: left 680ms cubic-bezier(.22,.75,.25,1), top 680ms cubic-bezier(.22,.75,.25,1), transform 240ms ease;
 }
+.scattered .piece { touch-action: none; user-select: none; -webkit-user-select: none; }
+.scattered .hitArea { cursor: grab; }
+.scattered .dragging { transition: none; }
+.scattered .dragging .hitArea { cursor: grabbing; }
 .turn {
   display: block;
   position: absolute;
@@ -52,6 +79,8 @@
 }
 .visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 600px) {
-  .puzzle { width: min(calc((100vw - 40px) * var(--puzzle-scale)), calc((100svh - 48px) * 592 / 737 * var(--puzzle-scale))); }
+  .frame { --assembled-width: min(calc((100vw - 40px) * var(--puzzle-scale)), calc((100svh - 48px) * 592 / 737 * var(--puzzle-scale))); }
+  .toolbar { gap: 8px; }
+  .dragHint { font-size: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .turn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .turn, .piece, .frame, .puzzle { transition: none; } }

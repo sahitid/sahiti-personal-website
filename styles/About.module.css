@@ -3,7 +3,8 @@
   place-items: center;
   align-content: center;
   min-height: 100svh;
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   padding: 36px 24px;
   background: #f2f3f0;
 }
