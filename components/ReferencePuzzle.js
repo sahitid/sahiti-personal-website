@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { PUZZLE_WIDTH, PUZZLE_HEIGHT, referencePieces } from '../lib/reference-puzzle';
 import { inkFragments, puzzleArtwork, puzzleDoodles, puzzleLettering, puzzleWords } from '../lib/puzzle-artwork';
@@ -7,7 +7,7 @@ import PuzzlePieceBack from './PuzzlePieceBack';
 import PuzzleStory from './PuzzleStory';
 import { initialPairings, initialNoteEdits, storyById, puzzleStories } from '../lib/puzzle-stories';
 import PuzzlePairingEditor from './PuzzlePairingEditor';
-import { spreadPuzzle, puzzleDrop } from '../lib/puzzle-layout';
+import { spreadPuzzle, puzzleStack } from '../lib/puzzle-layout';
 
 const spread = spreadPuzzle(referencePieces);
 
@@ -18,6 +18,7 @@ export default function ReferencePuzzle() {
   const [hasOpenedPiece, setHasOpenedPiece] = useState(false);
   const [scattered, setScattered] = useState(false);
   const [offsets, setOffsets] = useState({});
+  const [stackOrder, setStackOrder] = useState(() => referencePieces.map(piece => piece.index));
   const [draggingPiece, setDraggingPiece] = useState(null);
   const drag = useRef(null);
   const lastTap = useRef(null);
@@ -38,6 +39,13 @@ export default function ReferencePuzzle() {
   const [readingPiece, setReadingPiece] = useState(null);
   const boardWidth = scattered ? spread.width : PUZZLE_WIDTH;
   const boardHeight = scattered ? spread.height : PUZZLE_HEIGHT;
+  const stack = useMemo(() => scattered
+    ? puzzleStack(referencePieces, spread, offsets, flipped, stackOrder) : {},
+  [scattered, offsets, flipped, stackOrder]);
+
+  function bringToTop(index) {
+    setStackOrder(previous => previous.at(-1) === index ? previous : [...previous.filter(piece => piece !== index), index]);
+  }
 
   function readStory(index) {
     setReadingPiece(index);
@@ -61,6 +69,9 @@ export default function ReferencePuzzle() {
     setFlipped(scattered ? new Set() : new Set(orderedStories.map(story => story.piece)));
     setScattered(!scattered);
     setOffsets({});
+    setStackOrder(referencePieces.map(piece => piece.index));
+    setDraggingPiece(null);
+    drag.current = null;
     setActivePiece(null);
     lastTap.current = null;
   }
@@ -81,6 +92,8 @@ export default function ReferencePuzzle() {
     const scale = referencePieces[index].box.width / parseFloat(getComputedStyle(event.currentTarget).width);
     const bounds = event.currentTarget.getBoundingClientRect();
     const offset = offsets[index] || { x: 0, y: 0 };
+    bringToTop(index);
+    setDraggingPiece(index);
     drag.current = { index, pointerId: event.pointerId, x: event.pageX, y: event.pageY, offset,
       minX: offset.x - (bounds.left + window.scrollX - 8) * scale,
       minY: offset.y - (bounds.top + window.scrollY - 8) * scale,
@@ -107,8 +120,7 @@ export default function ReferencePuzzle() {
     if (!current || current.pointerId !== event.pointerId) return;
     drag.current = null;
     if (current.moved) {
-      setOffsets(previous => cancelled ? { ...previous, [current.index]: current.offset }
-        : puzzleDrop(current.index, current.next, spread, { ...previous, [current.index]: current.offset }));
+      setOffsets(previous => ({ ...previous, [current.index]: cancelled ? current.offset : current.next }));
     } else if (!cancelled && pointerType.current !== 'mouse') {
       const now = performance.now();
       if (lastTap.current?.index === current.index && now - lastTap.current.time < 350) {
@@ -122,11 +134,12 @@ export default function ReferencePuzzle() {
   function navigate(event, index) {
     if (scattered && event.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault();
+      bringToTop(index);
       setOffsets(previous => {
         const offset = previous[index] || { x: 0, y: 0 };
         const next = { x: offset.x + (event.key === 'ArrowRight' ? 10 : event.key === 'ArrowLeft' ? -10 : 0),
           y: offset.y + (event.key === 'ArrowDown' ? 10 : event.key === 'ArrowUp' ? -10 : 0) };
-        return puzzleDrop(index, next, spread, previous);
+        return { ...previous, [index]: next };
       });
       return;
     }
@@ -167,6 +180,8 @@ export default function ReferencePuzzle() {
       const turned = Boolean(story) && (flipped.has(index) || readingPiece === index);
       const position = scattered ? spread.pieces[index] : box;
       const offset = scattered ? offsets[index] || { x: 0, y: 0 } : { x: 0, y: 0 };
+      const resting = stack[index];
+      const depth = Math.min(resting?.depth || 0, 6);
       const clip = `${id}-piece-${index}`;
       const print = `${id}-print-${index}`;
       const hasPhoto = puzzleArtwork.photo.src && index === puzzleArtwork.photo.piece;
@@ -179,7 +194,10 @@ export default function ReferencePuzzle() {
           left: `calc(var(--assembled-width) * ${position.x} / ${PUZZLE_WIDTH})`, top: `calc(var(--assembled-width) * ${position.y} / ${PUZZLE_WIDTH})`,
           width: `calc(var(--assembled-width) * ${box.width} / ${PUZZLE_WIDTH})`, height: `calc(var(--assembled-width) * ${box.height} / ${PUZZLE_WIDTH})`,
           transform: `translate(${offset.x / box.width * 100}%, ${offset.y / box.height * 100}%) rotate(${scattered ? position.rotation : 0}deg)`,
-          zIndex: draggingPiece === index ? 200 : interactive && activePiece === index ? 100 : turned ? 50 : 1,
+          zIndex: scattered ? resting.order + 1 : interactive && activePiece === index ? 100 : turned ? 50 : 1,
+          '--stack-lift': `${depth * -.8}px`,
+          '--tilt-x': `${resting?.tiltX || 0}deg`, '--tilt-y': `${resting?.tiltY || 0}deg`,
+          '--shadow-y': `${2 + depth * 1.3}px`, '--shadow-blur': `${2 + depth * 1.1}px`,
         }}
         aria-label={canPair ? `Pair piece ${index + 1}` : story ? `${scattered ? 'Flip' : 'Read'} ${story.title}, piece ${index + 1}` : undefined}
         aria-hidden={!interactive || undefined}
@@ -198,7 +216,7 @@ export default function ReferencePuzzle() {
         onFocus={interactive ? () => setActivePiece(index) : undefined} onBlur={interactive ? () => setActivePiece(null) : undefined}
         onKeyDown={interactive ? event => navigate(event, index) : undefined}
       >
-        <span className={styles.turn}>
+        <span className={styles.lift}><span className={styles.turn}>
           <span className={styles.front} aria-hidden="true">
             <svg viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}>
               <defs>
@@ -208,6 +226,7 @@ export default function ReferencePuzzle() {
                   <path d={path} fill="white" stroke="black" strokeWidth="2.2" strokeLinejoin="round" />
                 </mask>}
               </defs>
+              <path d={path} fill="#968f81" transform="translate(0 1.2)" className={styles.cardboardEdge} />
               <g clipPath={`url(#${clip})`} id={`${clip}-artwork`}>
                 <image href={puzzleArtwork.src} x="0" y="0" width={PUZZLE_WIDTH} height={PUZZLE_HEIGHT} preserveAspectRatio="none" />
                 <g className={styles.printedInk} filter={`url(#${print})`}>
@@ -250,7 +269,7 @@ export default function ReferencePuzzle() {
                 </g>
             </svg>
           </span>}
-        </span>
+        </span></span>
       </Piece>;
     })}
   </div></div>

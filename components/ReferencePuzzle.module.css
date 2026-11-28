@@ -39,10 +39,28 @@
   touch-action: manipulation;
   transition: left 680ms cubic-bezier(.22,.75,.25,1), top 680ms cubic-bezier(.22,.75,.25,1), transform 240ms ease;
 }
-.scattered .piece { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.scattered .piece { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .scattered .piece .hitArea { cursor: grab; }
 .scattered .dragging { transition: none; cursor: grabbing; }
 .scattered .dragging .hitArea { cursor: grabbing; }
+.lift {
+  position: absolute;
+  display: block;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: translateY(var(--stack-lift, 0px)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 240ms cubic-bezier(.2,.75,.3,1);
+}
+.scattered .dragging .lift { transform: translateY(-5px) rotateX(3deg) rotateY(-3deg); }
+.scattered .front, .scattered .back {
+  filter: drop-shadow(0 1px .6px rgb(51 43 31 / 24%)) drop-shadow(1px var(--shadow-y) var(--shadow-blur) rgb(51 43 31 / 23%));
+  transition: filter 240ms ease;
+}
+.scattered .dragging .front, .scattered .dragging .back {
+  filter: drop-shadow(0 2px 1px rgb(51 43 31 / 14%)) drop-shadow(3px 14px 9px rgb(51 43 31 / 27%));
+}
+.cardboardEdge { display: none; }
+.scattered .cardboardEdge { display: block; }
 .turn {
   display: block;
   position: absolute;
@@ -72,11 +90,13 @@
 .interactive:focus-visible .focusOutline { stroke: #57564f; stroke-dasharray: 3 3; }
 .flipped .turn { transform: rotateY(180deg); }
 @media (hover: hover) {
-  .interactive:not(.flipped):hover .front { filter: brightness(1.025); }
+  .frame:not(.scattered) .interactive:not(.flipped):hover .front { filter: brightness(1.025); }
 }
 .visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 600px) {
   .frame { --assembled-width: min(calc((100vw - 40px) * var(--puzzle-scale)), calc((100svh - 48px) * 592 / 737 * var(--puzzle-scale))); }
   .toolbar { gap: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .turn, .piece, .frame, .puzzle { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .turn, .lift, .piece, .frame, .puzzle, .scattered .front, .scattered .back { transition: none; }
+}
