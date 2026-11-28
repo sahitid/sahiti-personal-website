@@ -79,8 +79,11 @@ export default function ReferencePuzzle() {
     if (event.button !== 0 || drag.current) return;
     pointerType.current = event.pointerType;
     const scale = referencePieces[index].box.width / parseFloat(getComputedStyle(event.currentTarget).width);
+    const bounds = event.currentTarget.getBoundingClientRect();
     const offset = offsets[index] || { x: 0, y: 0 };
-    drag.current = { index, pointerId: event.pointerId, x: event.clientX, y: event.clientY, offset,
+    drag.current = { index, pointerId: event.pointerId, x: event.pageX, y: event.pageY, offset,
+      minX: offset.x - (bounds.left + window.scrollX - 8) * scale,
+      minY: offset.y - (bounds.top + window.scrollY - 8) * scale,
       scaleX: scale, scaleY: scale, moved: false, next: offset };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
@@ -88,11 +91,12 @@ export default function ReferencePuzzle() {
   function moveDrag(event) {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
-    const dx = event.clientX - current.x;
-    const dy = event.clientY - current.y;
+    const dx = event.pageX - current.x;
+    const dy = event.pageY - current.y;
     if (!current.moved && Math.hypot(dx, dy) < 4) return;
     current.moved = true;
-    current.next = { x: current.offset.x + dx * current.scaleX, y: current.offset.y + dy * current.scaleY };
+    current.next = { x: Math.max(current.minX, current.offset.x + dx * current.scaleX),
+      y: Math.max(current.minY, current.offset.y + dy * current.scaleY) };
     lastTap.current = null;
     setDraggingPiece(current.index);
     setOffsets(previous => ({ ...previous, [current.index]: current.next }));
@@ -103,8 +107,8 @@ export default function ReferencePuzzle() {
     if (!current || current.pointerId !== event.pointerId) return;
     drag.current = null;
     if (current.moved) {
-      setOffsets(previous => ({ ...previous, [current.index]: cancelled ? current.offset
-        : puzzleDrop(current.index, current.next, current.offset, spread, previous) }));
+      setOffsets(previous => cancelled ? { ...previous, [current.index]: current.offset }
+        : puzzleDrop(current.index, current.next, spread, { ...previous, [current.index]: current.offset }));
     } else if (!cancelled && pointerType.current !== 'mouse') {
       const now = performance.now();
       if (lastTap.current?.index === current.index && now - lastTap.current.time < 350) {
@@ -122,7 +126,7 @@ export default function ReferencePuzzle() {
         const offset = previous[index] || { x: 0, y: 0 };
         const next = { x: offset.x + (event.key === 'ArrowRight' ? 10 : event.key === 'ArrowLeft' ? -10 : 0),
           y: offset.y + (event.key === 'ArrowDown' ? 10 : event.key === 'ArrowUp' ? -10 : 0) };
-        return { ...previous, [index]: puzzleDrop(index, next, offset, spread, previous) };
+        return puzzleDrop(index, next, spread, previous);
       });
       return;
     }
@@ -149,7 +153,6 @@ export default function ReferencePuzzle() {
         aria-label={scattered ? 'Reset puzzle' : 'Flip all pieces with writing'}>
         <span aria-hidden="true">↻</span> {scattered ? 'Reset' : 'Flip all'}
       </button>
-      {scattered && <span className={styles.dragHint}>Drag to move · <span className={styles.mouseHint}>Double-click</span><span className={styles.touchHint}>Double-tap</span> to flip</span>}
     </div>
     <div id={`${id}-board`} className={styles.puzzle} role="group" aria-label="Pieces of Me, Sahiti’s illustrated puzzle" aria-describedby={`${id}-instructions ${id}-artwork`}>
     <p id={`${id}-instructions`} className={styles.visuallyHidden}>{scattered
