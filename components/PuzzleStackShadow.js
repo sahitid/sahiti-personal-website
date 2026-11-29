@@ -1,7 +1,7 @@
-import { useId } from 'react';
+import { memo, useId } from 'react';
 import styles from './ReferencePuzzle.module.css';
 
-export default function PuzzleStackShadow({ box, shadow }) {
+function PuzzleStackShadow({ box, shadow }) {
   const id = useId().replace(/:/g, '');
   const sloped = shadow.max - shadow.min > .1;
   return <svg className={styles.stackShadow} viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`} aria-hidden="true">
@@ -22,3 +22,8 @@ export default function PuzzleStackShadow({ box, shadow }) {
     <path d={shadow.path} fill="#332b1f" opacity=".21" filter={`url(#${id}-blur-0)`} mask={sloped ? `url(#${id}-near)` : undefined} />
   </svg>;
 }
+
+export default memo(PuzzleStackShadow, (before, after) => before.box === after.box &&
+  before.shadow.path === after.shadow.path && before.shadow.min === after.shadow.min &&
+  before.shadow.max === after.shadow.max && before.shadow.low.every((n, i) => n === after.shadow.low[i]) &&
+  before.shadow.high.every((n, i) => n === after.shadow.high[i]));
