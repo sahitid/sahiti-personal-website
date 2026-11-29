@@ -31,7 +31,8 @@ export default function HeadObject({ children }) {
       <link rel="preload" href="/fonts/fraunces-soft/FrauncesSoft-Medium.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
       <title>{title}</title>
       <link rel="canonical" href={canonical} />
-      <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" key="favicon" />
+      <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico?v=yellow-boat-1" key="favicon-ico" />
+      <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=yellow-boat-1" key="favicon" />
       <meta name="robots" content="max-image-preview:large" />
       {router.pathname === '/' && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />}
       <meta name="description" content={description} />
