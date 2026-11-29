@@ -1,9 +1,12 @@
 import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { boatStrokes } from '../lib/boat-strokes.js';
 
-// Run with `node scripts/generate-og-boat.mjs`. Reuse the static card's layout
-// and the site's traced stroke order, at a relaxed pace for a sharing preview.
+// Run with `node scripts/generate-og-boat.mjs` (requires ffmpeg on PATH).
+// Export GIF and MP4 previews using the static card's layout and the site's
+// traced stroke order, at a relaxed pace for a sharing preview.
 const template = await readFile(new URL('../public/og-paper-boat.svg', import.meta.url), 'utf8');
 const width = 1200;
 const height = 630;
@@ -76,3 +79,19 @@ await sharp(Buffer.concat(pixels), {
 }).gif({ loop: 0, delay: frames.map(frame => frame.delay), colours: 64, dither: 0, effort: 7 }).toFile(output.pathname);
 
 console.log(`Generated ${output.pathname}: ${width} × ${height}, ${frames.length} frames.`);
+
+// Messages supports autoplay for a directly downloadable og:video asset.
+// H.264, no audio, and a leading MP4 index keep it compatible and quick to load.
+const videoOutput = new URL('../public/og-paper-boat-drawing.mp4', import.meta.url);
+const encoded = spawnSync('ffmpeg', [
+  '-hide_banner', '-loglevel', 'error', '-y',
+  '-ignore_loop', '1', '-i', fileURLToPath(output),
+  '-an', '-vf', 'fps=25,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+  '-c:v', 'libx264', '-profile:v', 'baseline', '-level:v', '3.1',
+  '-preset', 'slow', '-crf', '18',
+  '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+  '-movflags', '+faststart', fileURLToPath(videoOutput),
+], { stdio: 'inherit' });
+if (encoded.error) throw encoded.error;
+if (encoded.status !== 0) throw new Error(`ffmpeg failed to generate the video (exit ${encoded.status}).`);
+console.log(`Generated ${videoOutput.pathname}: silent H.264 MP4.`);

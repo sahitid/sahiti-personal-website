@@ -13,6 +13,7 @@ export default function HeadObject({ children }) {
   const canonical = `${url}${router.asPath.split(/[?#]/)[0]}`;
   const image = `${url}/og-paper-boat-drawing.gif`;
   const stillImage = `${url}/og-paper-boat.png`;
+  const video = `${url}/og-paper-boat-drawing.mp4`;
   const imageAlt = "A black paper boat outline on a yellow background";
   const portrait = `${url}/sahiti-dasari-portrait.jpg`;
   const structuredData = {
@@ -66,6 +67,11 @@ export default function HeadObject({ children }) {
         content={imageAlt}
         key="og:image:alt"
       />
+      <meta property="og:video" content={video} key="og:video" />
+      <meta property="og:video:secure_url" content={video} key="og:video:secure_url" />
+      <meta property="og:video:type" content="video/mp4" key="og:video:type" />
+      <meta property="og:video:width" content="1200" key="og:video:width" />
+      <meta property="og:video:height" content="630" key="og:video:height" />
       <meta
         name="twitter:card"
         content="summary_large_image"
