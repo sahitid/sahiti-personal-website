@@ -50,6 +50,33 @@ test('released pieces coast briefly and come to rest', () => {
   assert.equal(result.moving, false);
 });
 
+test('drops beyond the original formation stay where they are placed', () => {
+  for (const [x, y] of [[-800, 0], [0, -450], [-800, -450], [800, 450]]) {
+    const state = scene();
+    const grab = { index: 2, x, y };
+    stepPuzzleMotion({ ...state, grab, dt: 1 / 60 });
+    // Hold still before letting go, so the drop has no throw velocity.
+    stepPuzzleMotion({ ...state, grab, dt: 1 / 60 });
+    for (let frame = 0; frame < 120; frame++) stepPuzzleMotion({ ...state, dt: 1 / 60 });
+    assert.equal(state.bodies[2].x, x);
+    assert.equal(state.bodies[2].y, y);
+  }
+});
+
+test('momentum outside the formation settles continuously without a boundary jump', () => {
+  const state = scene();
+  Object.assign(state.bodies[2], { x: -800, y: -450, vx: -80, vy: -50 });
+  for (let frame = 0; frame < 120; frame++) {
+    const { x, y } = state.bodies[2];
+    stepPuzzleMotion({ ...state, dt: 1 / 60 });
+    assert.ok(Math.hypot(state.bodies[2].x - x, state.bodies[2].y - y) < 2);
+  }
+  assert.ok(state.bodies[2].x < -800);
+  assert.ok(state.bodies[2].y < -450);
+  assert.equal(state.bodies[2].vx, 0);
+  assert.equal(state.bodies[2].vy, 0);
+});
+
 test('motion stays consistent across frame rates', () => {
   const a = scene(), b = scene();
   pull(a, 1, 100, 60); pull(b, 1, 100, 120);

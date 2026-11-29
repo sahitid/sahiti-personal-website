@@ -150,7 +150,7 @@ export default function ReferencePuzzle() {
     const bounds = event.currentTarget.getBoundingClientRect();
     const initial = offsets[index] || { x: 0, y: 0 };
     drag.current = { index, pointerId: event.pointerId, x: event.pageX, y: event.pageY,
-      initial, snapshot: offsets, order: stackOrder, moved: false, scale,
+      initial, moved: false, scale,
       minX: initial.x - (bounds.left + window.scrollX - 8) * scale,
       minY: initial.y - (bounds.top + window.scrollY - 8) * scale };
     beginMotion(index);
@@ -172,15 +172,10 @@ export default function ReferencePuzzle() {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
     drag.current = null;
-    if (cancelled) {
-      stopMotion();
-      setOffsets(current.snapshot);
-      setStackOrder(current.order);
-      return;
-    }
     // Consume the last pointer position before releasing the kinematic body.
+    // Losing pointer capture also drops it here, rather than undoing the drag.
     if (simulation.current) simulation.current.release = true;
-    if (!current.moved && pointerType.current !== 'mouse') {
+    if (!cancelled && !current.moved && pointerType.current !== 'mouse') {
       const now = performance.now();
       if (lastTap.current?.index === current.index && now - lastTap.current.time < 350) {
         turnPiece(current.index);
