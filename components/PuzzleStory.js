@@ -10,7 +10,12 @@ export default function PuzzleStory({ story, stories = puzzleStories, onClose, o
   const [closing, setClosing] = useState(false);
   const piece = referencePieces[story.piece];
   const { box } = piece;
-  useEffect(() => { if (!dialog.current.open) dialog.current.showModal(); }, []);
+  useEffect(() => {
+    if (!dialog.current.open) dialog.current.showModal();
+    const previous = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.documentElement.style.overflow = previous; };
+  }, []);
   useEffect(() => {
     if (!closing) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30,7 +35,7 @@ export default function PuzzleStory({ story, stories = puzzleStories, onClose, o
   }
 
   return <dialog
-    ref={dialog} className={`${styles.dialog} ${closing ? styles.closing : ''}`} aria-labelledby={`${id}-title`} aria-describedby={`${id}-statement`}
+    ref={dialog} className={`${styles.dialog} ${closing ? styles.closing : ''}`} style={{ '--note-chrome': story.playlist ? '142px' : '84px' }} aria-labelledby={`${id}-title`} aria-describedby={`${id}-statement`}
     onCancel={event => { event.preventDefault(); setClosing(true); }}
     onClick={dismissOutsidePiece}
   >

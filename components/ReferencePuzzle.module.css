@@ -42,6 +42,7 @@
 .scattered .piece { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .scattered .piece .hitArea { cursor: grab; }
 .scattered .dragging { transition: none; cursor: grabbing; }
+.simulating .piece { transition: none; }
 .scattered .dragging .hitArea { cursor: grabbing; }
 .lift {
   position: absolute;
@@ -52,15 +53,11 @@
   transform: translate3d(0, calc(var(--stack-height, 0px) * -.35), var(--stack-height, 0px)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
   transition: transform 380ms cubic-bezier(.2,.85,.3,1.08);
 }
-.scattered .dragging .lift { transform: translate3d(0, calc(-7px - var(--stack-height) * .35), calc(12px + var(--stack-height))) rotateX(calc(var(--tilt-x) + 2deg)) rotateY(calc(var(--tilt-y) - 2deg)); transition-duration: 160ms; }
+.simulating .lift { transition-duration: 120ms; }
 .stackShadow { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; transition: opacity 180ms ease; }
-.dragging .stackShadow { opacity: 0; }
 .scattered .front, .scattered .back {
   filter: drop-shadow(0 .5px .3px rgb(51 43 31 / 18%));
   transition: filter 240ms ease;
-}
-.scattered .dragging .front, .scattered .dragging .back {
-  filter: drop-shadow(0 2px 1px rgb(51 43 31 / 14%)) drop-shadow(3px 14px 9px rgb(51 43 31 / 27%));
 }
 .cardboardEdge { display: none; }
 .scattered .cardboardEdge { display: block; }
@@ -101,5 +98,5 @@
   .toolbar { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .turn, .lift, .piece, .frame, .puzzle, .stackShadow, .scattered .front, .scattered .back, .scattered .dragging .lift { transition: none; }
+  .turn, .lift, .piece, .frame, .puzzle, .stackShadow, .scattered .front, .scattered .back, .simulating .lift, .simulating .piece { transition: none; }
 }

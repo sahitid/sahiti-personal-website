@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { PUZZLE_WIDTH, PUZZLE_HEIGHT, referencePieces } from '../lib/reference-puzzle';
 import { inkFragments, puzzleArtwork, puzzleDoodles, puzzleLettering, puzzleWords } from '../lib/puzzle-artwork';
@@ -9,6 +9,7 @@ import { initialPairings, initialNoteEdits, storyById, puzzleStories } from '../
 import PuzzlePairingEditor from './PuzzlePairingEditor';
 import { spreadPuzzle, puzzleStack, supportedStack } from '../lib/puzzle-layout';
 import PuzzleStackShadow from './PuzzleStackShadow';
+import { createPuzzleBodies, stepPuzzleMotion, PICKUP_HEIGHT } from '../lib/puzzle-physics';
 
 const spread = spreadPuzzle(referencePieces);
 
@@ -20,12 +21,14 @@ export default function ReferencePuzzle() {
   const [scattered, setScattered] = useState(false);
   const [offsets, setOffsets] = useState({});
   const [stackOrder, setStackOrder] = useState(() => referencePieces.map(piece => piece.index));
-  const [draggingPieces, setDraggingPieces] = useState(() => new Set());
+  const [draggingPiece, setDraggingPiece] = useState(null);
+  const [simulating, setSimulating] = useState(false);
+  const simulation = useRef(null);
+  const animationFrame = useRef(null);
   const drag = useRef(null);
   const lastTap = useRef(null);
   const pointerType = useRef('mouse');
   const buttons = useRef([]);
-  const pieceElements = useRef([]);
   const router = useRouter();
   const photoFrame = puzzleArtwork.photo.frame;
   const canPair = process.env.NODE_ENV === 'development' && router.query.pair === '1';
@@ -42,11 +45,62 @@ export default function ReferencePuzzle() {
   const boardWidth = scattered ? spread.width : PUZZLE_WIDTH;
   const boardHeight = scattered ? spread.height : PUZZLE_HEIGHT;
   const stack = useMemo(() => scattered
-    ? puzzleStack(referencePieces, spread, offsets, flipped, stackOrder, draggingPieces) : {},
-  [scattered, offsets, flipped, stackOrder, draggingPieces]);
+    ? puzzleStack(referencePieces, spread, offsets, flipped, stackOrder, draggingPiece, { lift: draggingPiece === null ? 0 : PICKUP_HEIGHT }) : {},
+  [scattered, offsets, flipped, stackOrder, draggingPiece]);
 
-  function bringToTop(carried) {
-    setStackOrder(previous => [...previous.filter(piece => !carried.has(piece)), ...previous.filter(piece => carried.has(piece))]);
+  useEffect(() => () => cancelAnimationFrame(animationFrame.current), []);
+
+  function stopMotion() {
+    cancelAnimationFrame(animationFrame.current);
+    animationFrame.current = null;
+    simulation.current = null;
+    setSimulating(false);
+    setDraggingPiece(null);
+  }
+
+  function animateMotion(time) {
+    const motion = simulation.current;
+    if (!motion) return;
+    const dt = Math.min(1 / 30, Math.max(1 / 240, (time - motion.time) / 1000 || 1 / 60));
+    motion.time = time;
+    const result = stepPuzzleMotion({ ...motion, pieces: referencePieces, layout: spread, dt });
+    if (motion.grab && motion.above.size) {
+      const touching = supportedStack(result.stack, motion.grab.index);
+      if (![...motion.above].some(index => touching.has(index))) {
+        // Once pulled free, the held piece can pass over its former neighbors.
+        motion.order = [...motion.order.filter(index => index !== motion.grab.index), motion.grab.index];
+        motion.above.clear();
+        setStackOrder(motion.order);
+      }
+    }
+    if (motion.release) {
+      const body = motion.bodies[motion.grab.index];
+      const speed = Math.hypot(body.vx, body.vy);
+      const factor = Math.min(1, 180 / (speed || 1));
+      body.vx *= factor; body.vy *= factor;
+      motion.grab = null;
+      motion.release = false;
+      setDraggingPiece(null);
+    }
+    setOffsets(result.offsets);
+    if (result.moving) animationFrame.current = requestAnimationFrame(animateMotion);
+    else { animationFrame.current = null; simulation.current = null; setSimulating(false); }
+  }
+
+  function beginMotion(index) {
+    const above = supportedStack(stack, index);
+    const order = [...stackOrder.filter(piece => !above.has(piece)), ...stackOrder.filter(piece => above.has(piece))];
+    above.delete(index);
+    const bodies = simulation.current?.bodies || createPuzzleBodies(referencePieces, offsets);
+    const body = bodies[index];
+    cancelAnimationFrame(animationFrame.current);
+    simulation.current = { bodies, order, flipped, above, time: performance.now(),
+      grab: { index, x: body.x, y: body.y }, release: false };
+    setStackOrder(order);
+    setDraggingPiece(index);
+    setSimulating(true);
+    animationFrame.current = requestAnimationFrame(animateMotion);
+    return simulation.current;
   }
 
   function readStory(index) {
@@ -72,7 +126,7 @@ export default function ReferencePuzzle() {
     setScattered(!scattered);
     setOffsets({});
     setStackOrder(referencePieces.map(piece => piece.index));
-    setDraggingPieces(new Set());
+    stopMotion();
     drag.current = null;
     setActivePiece(null);
     lastTap.current = null;
@@ -84,6 +138,7 @@ export default function ReferencePuzzle() {
       const next = new Set(previous);
       if (next.has(index)) next.delete(index);
       else next.add(index);
+      if (simulation.current) simulation.current.flipped = next;
       return next;
     });
   }
@@ -92,64 +147,55 @@ export default function ReferencePuzzle() {
     if (event.button !== 0 || drag.current) return;
     pointerType.current = event.pointerType;
     const scale = referencePieces[index].box.width / parseFloat(getComputedStyle(event.currentTarget).width);
-    const carried = supportedStack(stack, index);
-    const bounds = [...carried].map(piece => pieceElements.current[piece].getBoundingClientRect());
-    const initialOffsets = Object.fromEntries([...carried].map(piece => [piece, offsets[piece] || { x: 0, y: 0 }]));
-    bringToTop(carried);
-    drag.current = { index, carried, resting: stack, pointerId: event.pointerId, x: event.pageX, y: event.pageY, initialOffsets,
-      minX: -(Math.min(...bounds.map(bound => bound.left)) + window.scrollX - 8) * scale,
-      minY: -(Math.min(...bounds.map(bound => bound.top)) + window.scrollY - 8) * scale,
-      scaleX: scale, scaleY: scale, moved: false, next: initialOffsets };
-    setDraggingPieces(carried);
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const initial = offsets[index] || { x: 0, y: 0 };
+    drag.current = { index, pointerId: event.pointerId, x: event.pageX, y: event.pageY,
+      initial, snapshot: offsets, order: stackOrder, moved: false, scale,
+      minX: initial.x - (bounds.left + window.scrollX - 8) * scale,
+      minY: initial.y - (bounds.top + window.scrollY - 8) * scale };
+    beginMotion(index);
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
   function moveDrag(event) {
-    const current = drag.current;
-    if (!current || current.pointerId !== event.pointerId) return;
-    const dx = event.pageX - current.x;
-    const dy = event.pageY - current.y;
+    const current = drag.current, motion = simulation.current;
+    if (!current || !motion?.grab || current.pointerId !== event.pointerId) return;
+    const dx = event.pageX - current.x, dy = event.pageY - current.y;
     if (!current.moved && Math.hypot(dx, dy) < 4) return;
     current.moved = true;
-    const moveX = Math.max(current.minX, dx * current.scaleX);
-    const moveY = Math.max(current.minY, dy * current.scaleY);
-    current.next = Object.fromEntries([...current.carried].map(index => [index, {
-      x: current.initialOffsets[index].x + moveX, y: current.initialOffsets[index].y + moveY,
-    }]));
     lastTap.current = null;
-    setOffsets(previous => ({ ...previous, ...current.next }));
+    motion.grab.x = Math.max(current.minX, current.initial.x + dx * current.scale);
+    motion.grab.y = Math.max(current.minY, current.initial.y + dy * current.scale);
   }
 
   function finishDrag(event, cancelled = false) {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
     drag.current = null;
-    if (current.moved) {
-      setOffsets(previous => ({ ...previous, ...(cancelled ? current.initialOffsets : current.next) }));
-    } else if (!cancelled && pointerType.current !== 'mouse') {
+    if (cancelled) {
+      stopMotion();
+      setOffsets(current.snapshot);
+      setStackOrder(current.order);
+      return;
+    }
+    // Consume the last pointer position before releasing the kinematic body.
+    if (simulation.current) simulation.current.release = true;
+    if (!current.moved && pointerType.current !== 'mouse') {
       const now = performance.now();
       if (lastTap.current?.index === current.index && now - lastTap.current.time < 350) {
         turnPiece(current.index);
         lastTap.current = null;
       } else lastTap.current = { index: current.index, time: now };
     }
-    setDraggingPieces(new Set());
   }
 
   function navigate(event, index) {
     if (scattered && event.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault();
-      const carried = supportedStack(stack, index);
-      bringToTop(carried);
-      setOffsets(previous => {
-        const next = { ...previous };
-        for (const piece of carried) {
-          const offset = previous[piece] || { x: 0, y: 0 };
-          next[piece] = { x: offset.x + (event.key === 'ArrowRight' ? 10 : event.key === 'ArrowLeft' ? -10 : 0),
-            y: offset.y + (event.key === 'ArrowDown' ? 10 : event.key === 'ArrowUp' ? -10 : 0) };
-        }
-        return next;
-      });
+      const motion = beginMotion(index);
+      motion.grab.x += event.key === 'ArrowRight' ? 10 : event.key === 'ArrowLeft' ? -10 : 0;
+      motion.grab.y += event.key === 'ArrowDown' ? 10 : event.key === 'ArrowUp' ? -10 : 0;
+      motion.release = true;
       return;
     }
     const offsets = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 5, ArrowUp: -5 };
@@ -168,7 +214,7 @@ export default function ReferencePuzzle() {
     buttons.current[next]?.focus();
   }
 
-  return <><div className={`${styles.frame} ${scattered ? styles.scattered : ''}`} style={{ '--board-width': boardWidth, '--board-height': boardHeight }}>
+  return <><div className={`${styles.frame} ${scattered ? styles.scattered : ''} ${simulating ? styles.simulating : ''}`} style={{ '--board-width': boardWidth, '--board-height': boardHeight }}>
     <div className={styles.toolbar} style={{ visibility: hasOpenedPiece ? 'visible' : 'hidden' }} aria-hidden={!hasOpenedPiece}>
       <button type="button" className={styles.flipAll} onClick={toggleAll} aria-controls={`${id}-board`}
         disabled={!hasOpenedPiece}
@@ -189,19 +235,19 @@ export default function ReferencePuzzle() {
       const turned = Boolean(story) && (flipped.has(index) || readingPiece === index);
       const position = scattered ? spread.pieces[index] : box;
       const offset = scattered ? offsets[index] || { x: 0, y: 0 } : { x: 0, y: 0 };
-      const resting = draggingPieces.has(index) ? drag.current?.resting[index] || stack[index] : stack[index];
+      const resting = stack[index];
       const clip = `${id}-piece-${index}`;
       const print = `${id}-print-${index}`;
       const hasPhoto = puzzleArtwork.photo.src && index === puzzleArtwork.photo.piece;
       const photoMask = `${id}-photo-${index}`;
       return <Piece
         type={interactive ? 'button' : undefined} key={index}
-        ref={node => { buttons.current[index] = interactive ? node : null; pieceElements.current[index] = node; }}
-        className={`${styles.piece} ${interactive ? styles.interactive : styles.staticPiece} ${turned ? styles.flipped : ''} ${draggingPieces.has(index) ? styles.dragging : ''}`}
+        ref={node => { buttons.current[index] = interactive ? node : null; }}
+        className={`${styles.piece} ${interactive ? styles.interactive : styles.staticPiece} ${turned ? styles.flipped : ''} ${draggingPiece === index ? styles.dragging : ''}`}
         style={{
           left: `calc(var(--assembled-width) * ${position.x} / ${PUZZLE_WIDTH})`, top: `calc(var(--assembled-width) * ${position.y} / ${PUZZLE_WIDTH})`,
           width: `calc(var(--assembled-width) * ${box.width} / ${PUZZLE_WIDTH})`, height: `calc(var(--assembled-width) * ${box.height} / ${PUZZLE_WIDTH})`,
-          transform: `translate(${offset.x / box.width * 100}%, ${offset.y / box.height * 100}%) rotate(${scattered ? position.rotation : 0}deg)`,
+          transform: `translate(${offset.x / box.width * 100}%, ${offset.y / box.height * 100}%) rotate(${scattered ? position.rotation + (offset.angle || 0) : 0}deg)`,
           zIndex: scattered ? stack[index].order + 1 : interactive && activePiece === index ? 100 : turned ? 50 : 1,
           '--stack-height': `calc(var(--assembled-width) * ${resting?.height || 0} / ${PUZZLE_WIDTH})`,
           '--rest-origin': `${resting?.originX || 50}% ${resting?.originY || 50}%`,
