@@ -570,7 +570,7 @@ summary::-webkit-details-marker { display: none; }
 .home-introduction { display: flex; align-items: center; padding: 68px 0 80px; }
 .home-introduction .intro { width: 100%; margin: 0; }
 .home-name { font: 500 88px/1.08 var(--font-title); color: var(--accent); margin: 0 0 23px; letter-spacing: -1.8px; }
-.home-introduction .intro-lede { font-size: 17px; line-height: 1.8; max-width: 720px; }
+.home-introduction .intro-lede { font-size: 17px; line-height: 1.8; max-width: none; }
 .home-introduction .intro-lede .text-link { font-size: inherit; }
 @media (min-width: 648px) {
   .home-introduction .intro-education { font-size: 14px; white-space: nowrap; }
