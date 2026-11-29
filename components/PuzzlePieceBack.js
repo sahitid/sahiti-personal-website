@@ -1,5 +1,7 @@
 import { useId } from 'react';
 import { inkWidth, noteLayout } from '../lib/puzzle-stories';
+import { PUZZLE_WIDTH, PUZZLE_HEIGHT } from '../lib/reference-puzzle';
+import { puzzleArtwork } from '../lib/puzzle-artwork';
 import styles from './PuzzleStory.module.css';
 
 export default function PuzzlePieceBack({ piece, story, hideText = false }) {
@@ -10,24 +12,37 @@ export default function PuzzlePieceBack({ piece, story, hideText = false }) {
 
   return <>
     <defs>
-      <linearGradient id={`${id}-paper`} x1="0" y1="0" x2=".8" y2="1">
-        <stop offset="0" stopColor="#dedbd2" /><stop offset="1" stopColor="#c7c2b7" />
-      </linearGradient>
-      <filter id={`${id}-fiber`} x="0" y="0" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed={piece.index + 3} stitchTiles="stitch" />
-        <feColorMatrix type="saturate" values="0" />
-        <feComponentTransfer><feFuncA type="linear" slope=".28" /></feComponentTransfer>
-        <feComposite in2="SourceGraphic" operator="in" />
-        <feBlend in="SourceGraphic" mode="soft-light" />
+      <filter id={`${id}-edge`} x="-5%" y="-5%" width="110%" height="110%">
+        <feGaussianBlur stdDeviation=".22" />
       </filter>
-      <filter id={`${id}-ink`}><feGaussianBlur stdDeviation=".075" /></filter>
+      <filter id={`${id}-ink`} x="-2%" y="-2%" width="104%" height="104%" colorInterpolationFilters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="3" seed={piece.index + 3} result="grain" />
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .2 0 0 0 .8" />
+        <feComposite in="SourceGraphic" operator="in" />
+        <feGaussianBlur stdDeviation=".13" />
+      </filter>
+      <clipPath id={`${id}-paper-clip`}><path d={path} /></clipPath>
       <clipPath id={`${id}-clip`}><path d={path} transform={mirror} /></clipPath>
+      {piece.index === 7 && <>
+        <filter id={`${id}-patch-feather`}><feGaussianBlur stdDeviation="1.5" /></filter>
+        <mask id={`${id}-caption-patch`} maskUnits="userSpaceOnUse" x="237" y="137" width="116" height="31">
+          <rect x="240" y="140" width="110" height="25" fill="white" filter={`url(#${id}-patch-feather)`} />
+        </mask>
+      </>}
     </defs>
     <g transform={mirror}>
-      <path d={path} fill="#8d887d" transform="translate(0 1.1)" />
-      <path d={path} fill={`url(#${id}-paper)`} filter={`url(#${id}-fiber)`} />
-      <path d={path} fill="none" stroke="#ece8df" strokeWidth="1" />
-      <path d={path} fill="none" stroke="#918b7f" strokeWidth=".35" />
+      <path d={path} fill="#9b9589" opacity=".8" transform="translate(.15 .7)" filter={`url(#${id}-edge)`} />
+      <g clipPath={`url(#${id}-paper-clip)`}>
+        <path d={path} fill="#e9e9e5" />
+        <image href={puzzleArtwork.src} x="0" y="0" width={PUZZLE_WIDTH} height={PUZZLE_HEIGHT} preserveAspectRatio="none" />
+        {/* The playlist tile has a caption baked into the front photograph.
+            Cover only that ink with a feathered crop of the same blank paper. */}
+        {piece.index === 7 && <g mask={`url(#${id}-caption-patch)`}>
+          <svg x="237" y="137" width="116" height="31" viewBox="15 12 90 62" preserveAspectRatio="none">
+            <image href={puzzleArtwork.src} x="0" y="0" width={PUZZLE_WIDTH} height={PUZZLE_HEIGHT} preserveAspectRatio="none" />
+          </svg>
+        </g>}
+      </g>
     </g>
     {!hideText && <g clipPath={`url(#${id}-clip)`} className={styles.print} filter={`url(#${id}-ink)`}>
       {note.lines.map((line, index) => {
