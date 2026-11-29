@@ -22,6 +22,12 @@ export default function HomeBoat() {
     const total = last.delay + last.duration;
 
     function draw(now) {
+      // A route change can detach the SVG before the effect cleanup cancels this frame.
+      if (strokes.current.some(stroke => !stroke)) {
+        busy.current = false;
+        frame.current = null;
+        return;
+      }
       const elapsed = (now - start) / 1000;
       boatStrokes.forEach((stroke, index) => {
         const progress = Math.max(0, Math.min(1, (elapsed - stroke.delay) / stroke.duration));
