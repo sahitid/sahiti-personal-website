@@ -1,4 +1,4 @@
-import NotePopup from '../components/NotePopup';
+import StudentDetails from '../components/StudentDetails';
 import Link from 'next/link';
 
 const highlights = [
@@ -31,9 +31,7 @@ export default function Home() {
       <section className="intro" aria-labelledby="home-title">
         <h1 id="home-title" className="home-name soft-enter">Sahiti Dasari</h1>
         <div className="intro-lede soft-enter" style={{ '--enter-delay': '80ms' }}>
-          I’m a <NotePopup label="student" title="Studying at UPenn M&T" className="student-trigger" panelClassName="student-details-popup">
-            <p>Studying Computer Science &amp; Economics at the University of Pennsylvania in <a href="https://fisher.wharton.upenn.edu/" target="_blank" rel="noopener noreferrer">Jerome Fisher Management &amp; Technology (M&amp;T)</a></p>
-          </NotePopup> &amp; developer focused on human-centered technology.
+          I’m a <StudentDetails /> &amp; developer focused on human-centered technology.
         </div>
         <div className="social-icons soft-enter" style={{ '--enter-delay': '160ms' }} aria-label="Social links">
           {socials.map(({ name, href, icon }) => (
