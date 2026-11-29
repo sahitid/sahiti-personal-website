@@ -39,6 +39,23 @@ export default function PuzzlePieceBack({ piece, story, hideText = false }) {
         <image href={puzzleArtwork.back} x={textureX} y={textureY} width={textureSize} height={textureSize}
           preserveAspectRatio="none" transform={mirror} filter={`url(#${id}-ink-coverage)`} />
       </mask>
+      {story.playlist && <>
+        <filter id={`${id}-code-ink`} x="-2%" y="-8%" width="104%" height="116%" colorInterpolationFilters="sRGB">
+          {/* Warm the black ink while keeping the white quiet space neutral. */}
+          <feComponentTransfer>
+            <feFuncR type="linear" slope=".88" intercept=".12" />
+            <feFuncG type="linear" slope=".89" intercept=".11" />
+            <feFuncB type="linear" slope=".91" intercept=".09" />
+          </feComponentTransfer>
+          <feGaussianBlur stdDeviation=".09" />
+        </filter>
+        <mask id={`${id}-code-fibers`} maskUnits="userSpaceOnUse" x={box.x} y={box.y} width={box.width} height={box.height} style={{ maskType: 'luminance' }}>
+          <rect x={box.x} y={box.y} width={box.width} height={box.height} fill="white" />
+          {/* Limit wear to 24% coverage variation; no holes or warped bars. */}
+          <image href={puzzleArtwork.back} x={textureX} y={textureY} width={textureSize} height={textureSize}
+            preserveAspectRatio="none" transform={mirror} filter={`url(#${id}-ink-coverage)`} opacity=".24" />
+        </mask>
+      </>}
       <clipPath id={`${id}-paper-clip`}><path d={path} /></clipPath>
       <clipPath id={`${id}-clip`}><path d={path} transform={mirror} /></clipPath>
     </defs>
@@ -72,9 +89,10 @@ export default function PuzzlePieceBack({ piece, story, hideText = false }) {
         </g>;
       })}
     </g>}
-    {/* Official Spotify code; keep its bars intact so it remains scannable. */}
+    {/* Preserve the official code geometry; only its ink finish is softened. */}
     {!hideText && story.playlist && <image href="/images/puzzle/spotify-playlist-code.svg"
       x={playlistCenter - 52} y={piece.body.y + 50} width="104" height="26"
+      filter={`url(#${id}-code-ink)`} mask={`url(#${id}-code-fibers)`}
       style={{ mixBlendMode: 'multiply' }} />}
   </>;
 }

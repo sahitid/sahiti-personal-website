@@ -52,7 +52,7 @@
   transform: translate3d(0, calc(var(--stack-height, 0px) * -.35), var(--stack-height, 0px)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
   transition: transform 380ms cubic-bezier(.2,.85,.3,1.08);
 }
-.scattered .dragging .lift { transform: translate3d(0, calc(-7px - var(--stack-height) * .35), calc(12px + var(--stack-height))) rotateX(4deg) rotateY(-4deg); transition-duration: 160ms; }
+.scattered .dragging .lift { transform: translate3d(0, calc(-7px - var(--stack-height) * .35), calc(12px + var(--stack-height))) rotateX(calc(var(--tilt-x) + 2deg)) rotateY(calc(var(--tilt-y) - 2deg)); transition-duration: 160ms; }
 .stackShadow { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; transition: opacity 180ms ease; }
 .dragging .stackShadow { opacity: 0; }
 .scattered .front, .scattered .back {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { referencePieces as pieces } from '../lib/reference-puzzle.js';
-import { CARD_THICKNESS, puzzleStack, spreadPuzzle } from '../lib/puzzle-layout.js';
+import { CARD_THICKNESS, puzzleStack, spreadPuzzle, supportedStack } from '../lib/puzzle-layout.js';
 
 const layout = spreadPuzzle(pieces);
 const order = pieces.map(piece => piece.index);
@@ -76,6 +76,20 @@ test('lifting a support lets the piece above settle onto the table', () => {
   const stack = puzzleStack(pieces, layout, {}, new Set(), order, 0);
   assert.equal(stack[1].height, 0);
   assert.equal(stack[1].depth, 0);
+});
+
+test('lifting the bottom carries the supported layers, while lifting the top moves only that piece', () => {
+  const { pieces, layout, order } = plates([[0, 0], [0, 0], [80, 0], [280, 0]]);
+  const stack = puzzleStack(pieces, layout, {}, new Set(), order);
+  assert.deepEqual(stack[1].supports, [0]);
+  assert.deepEqual(stack[2].supports, [1]);
+  assert.deepEqual([...supportedStack(stack, 0)], [0, 1, 2]);
+  assert.deepEqual([...supportedStack(stack, 1)], [1, 2]);
+  assert.deepEqual([...supportedStack(stack, 2)], [2]);
+  assert.deepEqual([...supportedStack(stack, 3)], [3]);
+  const carried = supportedStack(stack, 0);
+  const heldStack = puzzleStack(pieces, layout, {}, new Set(), order, carried);
+  assert.deepEqual(heldStack[2].supports, [1]);
 });
 
 test('picking up the lower piece reverses the stack, and moving apart removes the lift', () => {
