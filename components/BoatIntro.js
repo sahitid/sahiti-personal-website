@@ -31,7 +31,10 @@ export default function BoatIntro() {
     <div className="boat-intro" data-playing={playing} aria-hidden="true"
       onAnimationEnd={event => { if (event.animationName === 'intro-reveal') setActive(false); }}>
       <div className="boat-intro-paper" />
-      <svg className="boat-intro-wave" viewBox="0 0 1440 180" preserveAspectRatio="none"><path d="M0 40 C240 18 480 18 720 40 S1200 62 1440 40 V180 H0Z" fill="currentColor" /></svg>
+      <svg className="boat-intro-wave" viewBox="0 -20 1440 1040" preserveAspectRatio="none">
+        {/* Repeat the leading curve on the trailing edge instead of a flat baseline. */}
+        <path d="M0 150 C240 -60 480 350 720 150 S1200 -60 1440 150 L1440 850 C1200 640 960 650 720 850 C480 1050 240 640 0 850 Z" fill="currentColor" />
+      </svg>
       <div className="boat-intro-drawing">
         <svg viewBox="0 0 62 40" fill="none" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
           {boatStrokes.map((stroke, index) => <path
