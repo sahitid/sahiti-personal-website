@@ -1,4 +1,3 @@
-import StudentDetails from '../components/StudentDetails';
 import Link from 'next/link';
 
 const highlights = [
@@ -31,7 +30,7 @@ export default function Home() {
       <section className="intro" aria-labelledby="home-title">
         <h1 id="home-title" className="home-name soft-enter">Sahiti Dasari</h1>
         <div className="intro-lede soft-enter" style={{ '--enter-delay': '80ms' }}>
-          <StudentDetails />
+          I’m a CS &amp; Finance student @ <a className="text-link" href="https://fisher.wharton.upenn.edu/" target="_blank" rel="noopener noreferrer">UPenn M&amp;T</a> &amp; developer focused on human-centered technology.
         </div>
         <div className="social-icons soft-enter" style={{ '--enter-delay': '160ms' }} aria-label="Social links">
           {socials.map(({ name, href, icon }) => (
