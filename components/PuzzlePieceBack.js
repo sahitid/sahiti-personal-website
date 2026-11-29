@@ -9,9 +9,18 @@ export default function PuzzlePieceBack({ piece, story, hideText = false }) {
   const { box, path } = piece;
   const mirror = `translate(${box.x * 2 + box.width} 0) scale(-1 1)`;
   const note = noteLayout(story, piece);
+  const textureSize = Math.max(box.width, box.height) + 40;
 
   return <>
     <defs>
+      <filter id={`${id}-paper-lighting`} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+        <feColorMatrix type="saturate" values="0" />
+        <feComponentTransfer>
+          <feFuncR type="linear" slope="1.18" intercept="-.06" />
+          <feFuncG type="linear" slope="1.18" intercept="-.06" />
+          <feFuncB type="linear" slope="1.18" intercept="-.06" />
+        </feComponentTransfer>
+      </filter>
       <filter id={`${id}-edge`} x="-5%" y="-5%" width="110%" height="110%">
         <feGaussianBlur stdDeviation=".22" />
       </filter>
@@ -31,17 +40,21 @@ export default function PuzzlePieceBack({ piece, story, hideText = false }) {
       </>}
     </defs>
     <g transform={mirror}>
-      <path d={path} fill="#9b9589" opacity=".8" transform="translate(.15 .7)" filter={`url(#${id}-edge)`} />
+      <path d={path} fill="#7a6e5b" opacity=".8" transform="translate(.15 .7)" filter={`url(#${id}-edge)`} />
       <g clipPath={`url(#${id}-paper-clip)`}>
-        <path d={path} fill="#e9e9e5" />
-        <image href={puzzleArtwork.src} x="0" y="0" width={PUZZLE_WIDTH} height={PUZZLE_HEIGHT} preserveAspectRatio="none" />
-        {/* The playlist tile has a caption baked into the front photograph.
-            Cover only that ink with a feathered crop of the same blank paper. */}
-        {piece.index === 7 && <g mask={`url(#${id}-caption-patch)`}>
-          <svg x="237" y="137" width="116" height="31" viewBox="15 12 90 62" preserveAspectRatio="none">
-            <image href={puzzleArtwork.src} x="0" y="0" width={PUZZLE_WIDTH} height={PUZZLE_HEIGHT} preserveAspectRatio="none" />
-          </svg>
-        </g>}
+        <path d={path} fill="#b4aa96" />
+        <image href={puzzleArtwork.back} x={box.x - (piece.index * 7 % 23)} y={box.y - (piece.index * 11 % 29)}
+          width={textureSize} height={textureSize} preserveAspectRatio="none" />
+        {/* Keep the photographed cut edges and lighting, over uncoated cardboard. */}
+        <g filter={`url(#${id}-paper-lighting)`} style={{ mixBlendMode: 'multiply' }}>
+          <image href={puzzleArtwork.src} x="0" y="0" width={PUZZLE_WIDTH} height={PUZZLE_HEIGHT} preserveAspectRatio="none" />
+          {/* Remove the caption baked into the playlist tile's front photograph. */}
+          {piece.index === 7 && <g mask={`url(#${id}-caption-patch)`}>
+            <svg x="237" y="137" width="116" height="31" viewBox="15 12 90 62" preserveAspectRatio="none">
+              <image href={puzzleArtwork.src} x="0" y="0" width={PUZZLE_WIDTH} height={PUZZLE_HEIGHT} preserveAspectRatio="none" />
+            </svg>
+          </g>}
+        </g>
       </g>
     </g>
     {!hideText && <g clipPath={`url(#${id}-clip)`} className={styles.print} filter={`url(#${id}-ink)`}>
