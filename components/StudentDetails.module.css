@@ -1,0 +1,23 @@
+.flow { position: relative; }
+
+.expanded {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.details:not([hidden]) {
+  display: inline;
+  background: linear-gradient(var(--highlight), var(--highlight)) 0 88% / 100% 88% no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.trigger[data-note-visible='true'] :global(.note-trigger-label) {
+  background-size: 100% 88%;
+  transition: none;
+}
+
+.details a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

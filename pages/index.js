@@ -31,7 +31,7 @@ export default function Home() {
       <section className="intro" aria-labelledby="home-title">
         <h1 id="home-title" className="home-name soft-enter">Sahiti Dasari</h1>
         <div className="intro-lede soft-enter" style={{ '--enter-delay': '80ms' }}>
-          I’m a <StudentDetails /> &amp; developer focused on human-centered technology.
+          <StudentDetails />
         </div>
         <div className="social-icons soft-enter" style={{ '--enter-delay': '160ms' }} aria-label="Social links">
           {socials.map(({ name, href, icon }) => (
