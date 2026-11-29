@@ -6,7 +6,7 @@ module.exports = {
     extend: {
       fontFamily: {
         'instrument-sans': ['"Instrument Sans"', 'sans-serif'],
-        'instrument-serif': ['"Instrument Serif"', 'serif'],
+        'title': ['var(--font-title)'],
       },
     },
   },

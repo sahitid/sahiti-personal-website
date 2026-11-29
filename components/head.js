@@ -28,6 +28,7 @@ export default function HeadObject({ children }) {
       <meta charSet="utf-8" />
       <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
       <meta name="viewport" content="width=device-width,initial-scale=1" />
+      <link rel="preload" href="/fonts/fraunces-soft/FrauncesSoft-Medium.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
       <title>{title}</title>
       <link rel="canonical" href={canonical} />
       <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" key="favicon" />

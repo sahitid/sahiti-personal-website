@@ -231,7 +231,7 @@ export default function WritingLayout({ post, projectPage = false, caseStudy = n
                     </motion.div>
 
                     <motion.h1
-                        className="mt-6 text-5xl sm:text-6xl md:text-7xl font-instrument-serif italic font-normal text-left text-[#262626] leading-[1.05]"
+                        className="mt-6 text-5xl sm:text-6xl md:text-7xl font-title not-italic font-medium text-left text-[#262626] leading-[1.05]"
                         variants={fadeUp}
                         initial={false}
                         animate="visible"
