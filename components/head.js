@@ -11,7 +11,8 @@ export default function HeadObject({ children }) {
   const twitter = "@sahitid_";
   const url = "https://sahiti.dev";
   const canonical = `${url}${router.asPath.split(/[?#]/)[0]}`;
-  const image = `${url}/og-paper-boat.png`;
+  const image = `${url}/og-paper-boat-drawing.gif`;
+  const stillImage = `${url}/og-paper-boat.png`;
   const imageAlt = "A black paper boat outline on a yellow background";
   const portrait = `${url}/sahiti-dasari-portrait.jpg`;
   const structuredData = {
@@ -20,7 +21,7 @@ export default function HeadObject({ children }) {
     '@id': canonical,
     url: canonical,
     name: title,
-    primaryImageOfPage: { '@type': 'ImageObject', url: image, contentUrl: image, caption: imageAlt },
+    primaryImageOfPage: { '@type': 'ImageObject', url: stillImage, contentUrl: stillImage, caption: imageAlt },
     about: { '@type': 'Person', name: title, url, image: portrait, sameAs: ['https://www.linkedin.com/in/sahitidasari/', 'https://github.com/sahitid', 'https://x.com/sahitid_'] },
   };
   return (
@@ -59,6 +60,7 @@ export default function HeadObject({ children }) {
       />
       <meta property="og:image:width" content="1200" key="og:image:width" />
       <meta property="og:image:height" content="630" key="og:image:height" />
+      <meta property="og:image:type" content="image/gif" key="og:image:type" />
       <meta
         property="og:image:alt"
         content={imageAlt}
@@ -73,7 +75,7 @@ export default function HeadObject({ children }) {
       <meta name="twitter:creator" content={twitter} />
       <meta
         name="twitter:image"
-        content={image}
+        content={stillImage}
         key="twitter:image"
       />
       <meta name="twitter:image:alt" content={imageAlt} key="twitter:image:alt" />
