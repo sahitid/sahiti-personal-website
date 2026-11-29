@@ -20,9 +20,8 @@ export default function StudentDetails() {
       <span className="note-trigger-label">student</span>
     </button>
     <span id={id} className="inline-note" hidden={!open}>
-      {' [Computer Science & Economics at '}
-      <a href="https://www.upenn.edu/" target="_blank" rel="noopener noreferrer">UPenn</a>
-      {'’s '}<a href="https://fisher.wharton.upenn.edu/" target="_blank" rel="noopener noreferrer">M&amp;T program</a>{']'}
+      {' [CS + Finance @ UPenn '}
+      <a href="https://fisher.wharton.upenn.edu/" target="_blank" rel="noopener noreferrer">M&amp;T</a>{']'}
     </span>
   </span>;
 }
