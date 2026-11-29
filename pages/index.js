@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import EmailCopyButton from '../components/EmailCopyButton';
 
 const highlights = [
   { title: 'Building', items: [
@@ -21,7 +22,6 @@ const socials = [
   { name: 'Twitter', href: 'https://x.com/sahitid_', icon: 'twitter' },
   { name: 'GitHub', href: 'https://github.com/sahitid', icon: 'github' },
   { name: 'Substack', href: 'https://substack.com/@sahitid', icon: 'substack' },
-  { name: 'Email', href: 'mailto:sahitid@wharton.upenn.edu', icon: 'mail' },
 ];
 
 export default function Home() {
@@ -38,6 +38,7 @@ export default function Home() {
               <span className="social-icon" style={{ '--icon-url': `url(/${icon}.svg)` }} aria-hidden="true" />
             </a>
           ))}
+          <EmailCopyButton />
         </div>
         <div className="home-highlights soft-enter" style={{ '--enter-delay': '240ms' }}>
           {highlights.map(column => (
