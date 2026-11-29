@@ -56,7 +56,6 @@ export default function PuzzleStory({ story, stories = puzzleStories, onClose, o
     </div>
     <p className={styles.counter}>{String(story.number).padStart(2, '0')} / {stories.length}</p>
     {story.playlist && <div className={styles.playlist}>
-      <iframe src={story.playlist} title="Sahiti’s playlist" width="100%" height="152" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" />
       <a href="https://open.spotify.com/playlist/1u1PtKkhdkbh900KC9Q1Q0" target="_blank" rel="noopener noreferrer">Open in Spotify<span className="site-arrow" aria-hidden="true"> ↗</span></a>
     </div>}
   </dialog>;

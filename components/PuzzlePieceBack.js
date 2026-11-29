@@ -7,7 +7,11 @@ export default function PuzzlePieceBack({ piece, story, hideText = false }) {
   const id = useId().replace(/:/g, '');
   const { box, path } = piece;
   const mirror = `translate(${box.x * 2 + box.width} 0) scale(-1 1)`;
-  const note = noteLayout(story, piece);
+  const playlistCenter = box.x * 2 + box.width - piece.body.x - piece.body.width / 2;
+  const playlistText = 'I AM THIS PLAYLIST:';
+  const note = story.playlist ? { size: 10.5, lines: [{ text: playlistText,
+    x: playlistCenter - inkWidth(playlistText, 10.5) / 2, y: piece.body.y + 46,
+    width: inkWidth(playlistText, 10.5) }] } : noteLayout(story, piece);
   const textureSize = Math.max(box.width, box.height) + 40;
   const textureX = box.x - (piece.index * 7 % 23);
   const textureY = box.y - (piece.index * 11 % 29);
@@ -68,5 +72,9 @@ export default function PuzzlePieceBack({ piece, story, hideText = false }) {
         </g>;
       })}
     </g>}
+    {/* Official Spotify code; keep its bars intact so it remains scannable. */}
+    {!hideText && story.playlist && <image href="/images/puzzle/spotify-playlist-code.svg"
+      x={playlistCenter - 52} y={piece.body.y + 50} width="104" height="26"
+      style={{ mixBlendMode: 'multiply' }} />}
   </>;
 }

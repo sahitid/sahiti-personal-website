@@ -8,6 +8,7 @@ import PuzzleStory from './PuzzleStory';
 import { initialPairings, initialNoteEdits, storyById, puzzleStories } from '../lib/puzzle-stories';
 import PuzzlePairingEditor from './PuzzlePairingEditor';
 import { spreadPuzzle, puzzleStack } from '../lib/puzzle-layout';
+import PuzzleStackShadow from './PuzzleStackShadow';
 
 const spread = spreadPuzzle(referencePieces);
 
@@ -40,8 +41,8 @@ export default function ReferencePuzzle() {
   const boardWidth = scattered ? spread.width : PUZZLE_WIDTH;
   const boardHeight = scattered ? spread.height : PUZZLE_HEIGHT;
   const stack = useMemo(() => scattered
-    ? puzzleStack(referencePieces, spread, offsets, flipped, stackOrder) : {},
-  [scattered, offsets, flipped, stackOrder]);
+    ? puzzleStack(referencePieces, spread, offsets, flipped, stackOrder, draggingPiece) : {},
+  [scattered, offsets, flipped, stackOrder, draggingPiece]);
 
   function bringToTop(index) {
     setStackOrder(previous => previous.at(-1) === index ? previous : [...previous.filter(piece => piece !== index), index]);
@@ -181,7 +182,6 @@ export default function ReferencePuzzle() {
       const position = scattered ? spread.pieces[index] : box;
       const offset = scattered ? offsets[index] || { x: 0, y: 0 } : { x: 0, y: 0 };
       const resting = stack[index];
-      const depth = Math.min(resting?.depth || 0, 6);
       const clip = `${id}-piece-${index}`;
       const print = `${id}-print-${index}`;
       const hasPhoto = puzzleArtwork.photo.src && index === puzzleArtwork.photo.piece;
@@ -195,9 +195,9 @@ export default function ReferencePuzzle() {
           width: `calc(var(--assembled-width) * ${box.width} / ${PUZZLE_WIDTH})`, height: `calc(var(--assembled-width) * ${box.height} / ${PUZZLE_WIDTH})`,
           transform: `translate(${offset.x / box.width * 100}%, ${offset.y / box.height * 100}%) rotate(${scattered ? position.rotation : 0}deg)`,
           zIndex: scattered ? resting.order + 1 : interactive && activePiece === index ? 100 : turned ? 50 : 1,
-          '--stack-lift': `${depth * -.8}px`,
+          '--stack-height': `calc(var(--assembled-width) * ${resting?.height || 0} / ${PUZZLE_WIDTH})`,
+          '--rest-origin': `${resting?.originX || 50}% ${resting?.originY || 50}%`,
           '--tilt-x': `${resting?.tiltX || 0}deg`, '--tilt-y': `${resting?.tiltY || 0}deg`,
-          '--shadow-y': `${2 + depth * 1.3}px`, '--shadow-blur': `${2 + depth * 1.1}px`,
         }}
         aria-label={canPair ? `Pair piece ${index + 1}` : story ? `${scattered ? 'Flip' : 'Read'} ${story.title}, piece ${index + 1}` : undefined}
         aria-hidden={!interactive || undefined}
@@ -216,6 +216,7 @@ export default function ReferencePuzzle() {
         onFocus={interactive ? () => setActivePiece(index) : undefined} onBlur={interactive ? () => setActivePiece(null) : undefined}
         onKeyDown={interactive ? event => navigate(event, index) : undefined}
       >
+        {scattered && <PuzzleStackShadow box={box} shadow={resting.shadow} />}
         <span className={styles.lift}><span className={styles.turn}>
           <span className={styles.front} aria-hidden="true">
             <svg viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}>
