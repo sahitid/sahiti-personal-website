@@ -1485,23 +1485,20 @@ html { scrollbar-gutter: stable; }
   .writing-grid { gap: 28px 12px; }
 }
 
-.boat-intro { --intro-wave-duration: 2200ms; position: fixed; inset: 0; z-index: 1000; overflow: hidden; isolation: isolate; touch-action: none; color: var(--ink); }
+.boat-intro { position: fixed; inset: 0; z-index: 1000; overflow: hidden; isolation: isolate; touch-action: none; color: var(--ink); }
 .boat-intro-paper { position: absolute; inset: 0; background: var(--paper, #fff); }
-.boat-intro[data-playing="true"] .boat-intro-paper { animation: intro-reveal 200ms ease-out var(--intro-wave-duration) forwards; }
+.boat-intro[data-phase="reveal"] .boat-intro-paper { visibility: hidden; }
 .boat-intro-drawing { position: absolute; width: 120px; height: 120px; left: calc(50% - 60px); top: calc(50% - 60px); }
 .boat-intro-drawing > svg { display: block; width: 100%; height: 100%; }
 .boat-intro[data-playing="true"] .boat-intro-drawing { animation: intro-boat-fade 180ms ease-out 1300ms forwards; }
 .boat-intro-drawing path { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
 .boat-intro[data-playing="true"] .boat-intro-drawing path { animation: intro-draw 1.1s linear forwards; }
-.boat-intro-wave { position: absolute; inset: 0; width: 100%; height: 150%; color: var(--highlight); transform: translateY(110%); }
-.boat-intro[data-playing="true"] .boat-intro-wave { animation: intro-wave var(--intro-wave-duration) cubic-bezier(.5,0,.2,1) both; }
+.boat-intro-wave { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--highlight); }
 @media (prefers-reduced-motion: no-preference) {
   body:has(.boat-intro[data-playing="true"]) { overflow: hidden; }
 }
 @keyframes intro-draw { from { opacity: 1; } to { opacity: 1; stroke-dashoffset: 0; } }
 @keyframes intro-boat-fade { to { opacity: 0; } }
-@keyframes intro-reveal { to { opacity: 0; } }
-@keyframes intro-wave { 0%, 28% { transform: translateY(110%); } 62% { transform: translateY(-20%); } 100% { transform: translateY(-115%); } }
 
 @media (prefers-reduced-motion: reduce) { .boat-intro { display: none; } }
 
