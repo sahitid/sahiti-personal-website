@@ -29,6 +29,7 @@ export async function getStaticProps() {
     title: 'Puzzle',
     thumbnail: '/images/puzzle/sum-of-parts-trail.jpg',
     date: 'November 28, 2026',
+    sortDate: Date.parse('2026-11-28T00:00:00Z'),
     format: 'INTERACTIVE',
-  }, ...getAllPosts()] } };
+  }, ...getAllPosts()].sort((a, b) => b.sortDate - a.sortDate) } };
 }
