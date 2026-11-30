@@ -13,6 +13,7 @@ const highlights = [
   ] },
   { title: 'Writing', items: [
     { title: 'Finding Myself', href: '/writing/finding-myself', description: 'My understanding on what it means to be human' },
+    { title: 'Why Paper Boats?', href: '/writing/why-paper-boats', description: 'Purpose in eight folds' },
     { title: 'Puzzle', href: '/puzzle' },
   ] },
 ];
