@@ -211,7 +211,7 @@ export default function WritingLayout({ post, projectPage = false, caseStudy = n
             </Head>
             <div className={`essay-page flex flex-col relative${caseStudy ? " case-study" : ""}`}>
                 {caseStudy ? <header ref={heroRef} id="essay-top" className="case-study-header">
-                    <Link target="_blank" rel="noopener noreferrer" href="/projects" className="back-link"><span className="site-arrow" aria-hidden="true">←</span> Back</Link>
+                    <Link href="/projects" className="back-link"><span className="site-arrow" aria-hidden="true">←</span> Back</Link>
                     <h1>{post.title}</h1>
                     {caseStudy.subtitle && <p className="case-study-subtitle">{caseStudy.subtitle}</p>}
                     {caseStudy.dateLabel && <p className="case-study-date">{caseStudy.dateLabel}</p>}
@@ -222,7 +222,7 @@ export default function WritingLayout({ post, projectPage = false, caseStudy = n
                     </div>
                 </header> : <header ref={heroRef} id="essay-top" className="w-full mx-auto py-8">
                     <motion.div variants={fadeUp} initial={false} animate="visible" custom={0}>
-                        <Link target="_blank" rel="noopener noreferrer"
+                        <Link
                             href={projectPage ? "/projects" : "/writing"}
                             className="inline-block text-[13px] font-medium text-[#767676] hover:text-[#262626] transition-colors duration-200"
                         >

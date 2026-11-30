@@ -33,7 +33,7 @@ export default function EventPage({ event }) {
   </WritingLayout>;
   return <main className={`standard-main event-detail${event.slug === 'spacexai-campus-lead' ? ' campus-lead-page' : ''}`}>
     <Head><title>{`${event.title} — Sahiti Dasari`}</title><meta name="description" content={event.description} /></Head>
-    <div className="event-navigation"><Link target="_blank" rel="noopener noreferrer" href="/projects" className="back-link"><span className="site-arrow" aria-hidden="true">←</span> Back</Link>{website && <a href={website} className="event-website" target="_blank" rel="noopener noreferrer" aria-label={`Visit ${event.title} website`}>↗</a>}</div>
+    <div className="event-navigation"><Link href="/projects" className="back-link"><span className="site-arrow" aria-hidden="true">←</span> Back</Link>{website && <a href={website} className="event-website" target="_blank" rel="noopener noreferrer" aria-label={`Visit ${event.title} website`}>↗</a>}</div>
     <header className="event-heading">
       <h1>{event.title}</h1>
       {(event.location || date) && <div className="event-meta">{event.location && <span>{event.location}</span>}{date && <span>{date}</span>}</div>}
